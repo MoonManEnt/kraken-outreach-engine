@@ -27,9 +27,9 @@ def test_mock_mode_override(monkeypatch):
     assert s.mock_integrations is True
 
 
-def test_reply_categories_comma_parse(monkeypatch):
+def test_reply_categories_json_parse(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://x:x@localhost/x")
     monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
-    monkeypatch.setenv("REPLY_AUTOREPLY_CATEGORIES", "ooo,unsubscribe,wrong_person")
+    monkeypatch.setenv("REPLY_AUTOREPLY_CATEGORIES", '["ooo","unsubscribe","wrong_person"]')
     s = KOESettings()
     assert s.reply_autoreply_categories == ["ooo", "unsubscribe", "wrong_person"]

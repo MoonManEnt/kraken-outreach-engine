@@ -1,7 +1,6 @@
-import json
 from functools import lru_cache
 
-from pydantic import Field, field_validator
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,16 +34,6 @@ class KOESettings(BaseSettings):
     ghl_api_key: str = ""
 
     max_first_touch_sends_per_day: int = 50
-
-    @field_validator("reply_autoreply_categories", mode="before")
-    @classmethod
-    def parse_categories(cls, v):
-        if isinstance(v, str):
-            # Handle both JSON array and comma-separated string
-            if v.startswith("["):
-                return json.loads(v)
-            return [c.strip() for c in v.split(",") if c.strip()]
-        return v
 
 
 @lru_cache(maxsize=1)
