@@ -2,18 +2,28 @@ from collections.abc import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from koe.config import get_settings
 
-
-def _make_engine():
-    return create_async_engine(get_settings().database_url, echo=False)
-
-
-def _make_factory():
-    return async_sessionmaker(_make_engine(), expire_on_commit=False)
+_engine = None
+_factory = None
 
 
-AsyncSessionLocal = _make_factory()
+def _get_engine():
+    global _engine
+    if _engine is None:
+        _engine = create_async_engine(get_settings().database_url, echo=False)
+    return _engine
+
+
+def _get_factory():
+    global _factory
+    if _factory is None:
+        _factory = async_sessionmaker(_get_engine(), expire_on_commit=False)
+    return _factory
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionLocal() as session:
+    async with _get_factory()() as session:
         yield session
+
+
+def get_engine():
+    return _get_engine()

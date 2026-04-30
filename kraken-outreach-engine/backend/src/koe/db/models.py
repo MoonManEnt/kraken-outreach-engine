@@ -1,5 +1,6 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, UTC
+from decimal import Decimal
 from typing import Optional
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID, JSONB
@@ -35,8 +36,8 @@ class Prospect(Base):
     disqualification_flags: Mapped[Optional[dict]] = mapped_column(JSONB)
     source: Mapped[str] = mapped_column(sa.Text, nullable=False)
     source_metadata: Mapped[Optional[dict]] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
     __table_args__ = (sa.UniqueConstraint("company_domain", "contact_name"),)
 
@@ -60,7 +61,7 @@ class OutboundMessage(Base):
     approved_by: Mapped[Optional[str]] = mapped_column(sa.Text)
     edited_before_send: Mapped[bool] = mapped_column(sa.Boolean, default=False)
     failure_reason: Mapped[Optional[str]] = mapped_column(sa.Text)
-    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC))
 
 
 class InboundMessage(Base):
@@ -75,9 +76,9 @@ class InboundMessage(Base):
     body: Mapped[str] = mapped_column(sa.Text, nullable=False)
     received_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), nullable=False)
     classification: Mapped[Optional[str]] = mapped_column(sa.Text)
-    classification_confidence: Mapped[Optional[float]] = mapped_column(sa.Numeric(3, 2))
+    classification_confidence: Mapped[Optional[Decimal]] = mapped_column(sa.Numeric(3, 2))
     triggered_pipeline_change: Mapped[Optional[str]] = mapped_column(sa.Text)
-    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC))
 
 
 class AgentRun(Base):
@@ -92,7 +93,7 @@ class AgentRun(Base):
     status: Mapped[str] = mapped_column(sa.Text, nullable=False)
     error_message: Mapped[Optional[str]] = mapped_column(sa.Text)
     duration_ms: Mapped[Optional[int]] = mapped_column(sa.Integer)
-    started_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow)
+    started_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC))
     completed_at: Mapped[Optional[datetime]] = mapped_column(sa.TIMESTAMP(timezone=True))
 
 
@@ -105,7 +106,7 @@ class PipelineTransition(Base):
     to_stage: Mapped[str] = mapped_column(sa.Text, nullable=False)
     triggered_by: Mapped[str] = mapped_column(sa.Text, nullable=False)
     reason: Mapped[Optional[str]] = mapped_column(sa.Text)
-    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC))
 
 
 class ICPDefinition(Base):
@@ -118,7 +119,7 @@ class ICPDefinition(Base):
     geography_filters: Mapped[Optional[dict]] = mapped_column(JSONB)
     role_title_filters: Mapped[Optional[dict]] = mapped_column(JSONB)
     active: Mapped[bool] = mapped_column(sa.Boolean, default=True)
-    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC))
 
 
 class KnowledgeChunk(Base):
@@ -128,7 +129,7 @@ class KnowledgeChunk(Base):
     source_document: Mapped[str] = mapped_column(sa.Text, nullable=False)
     chunk_text: Mapped[str] = mapped_column(sa.Text, nullable=False)
     metadata_: Mapped[Optional[dict]] = mapped_column("metadata", JSONB)
-    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC))
 
 
 class Proposal(Base):
@@ -142,4 +143,4 @@ class Proposal(Base):
     document_path: Mapped[Optional[str]] = mapped_column(sa.Text)
     status: Mapped[str] = mapped_column(sa.Text, nullable=False, default="draft")
     sent_at: Mapped[Optional[datetime]] = mapped_column(sa.TIMESTAMP(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(sa.TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC))
