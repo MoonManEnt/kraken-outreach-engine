@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from koe.config import get_settings
 
@@ -27,3 +28,9 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
 
 def get_engine():
     return _get_engine()
+
+
+@asynccontextmanager
+async def AsyncSessionLocal():
+    async with _get_factory()() as session:
+        yield session
