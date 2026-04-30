@@ -1,14 +1,14 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime, UTC
-from typing import Optional
+from typing import Literal, Optional
 
 
 @dataclass
 class AgentRunResult:
     agent_name: str
     trigger_source: str
-    status: str  # "success" | "partial" | "error"
+    status: Literal["success", "partial", "error"]
     input_payload: dict = field(default_factory=dict)
     output_summary: dict = field(default_factory=dict)
     prospects_affected: int = 0
