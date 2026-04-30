@@ -15,7 +15,6 @@ def _make_app() -> Celery:
             "task_track_started": True,
         }
     )
-    app.autodiscover_tasks(["koe.orchestration.tasks"])
     from koe.orchestration.beat_schedule import CELERYBEAT_SCHEDULE
     app.conf.beat_schedule = CELERYBEAT_SCHEDULE
     return app
