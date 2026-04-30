@@ -153,3 +153,5 @@ def downgrade():
     for table in ["proposals", "knowledge_chunks", "icp_definitions", "pipeline_transitions",
                   "agent_runs", "inbound_messages", "outbound_messages", "prospects"]:
         op.drop_table(table)
+    op.execute("DROP EXTENSION IF EXISTS vector")
+    op.execute("DROP EXTENSION IF EXISTS pgcrypto")

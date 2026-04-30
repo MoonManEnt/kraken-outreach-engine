@@ -13,12 +13,17 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
-def run_migrations_offline() -> None:
-    """Run migrations in 'offline' mode."""
-    # Get URL from settings, convert asyncpg to postgresql for offline mode
+def _get_db_url() -> str:
+    """Get database URL from settings, converting asyncpg to postgresql for offline mode."""
     url = get_settings().database_url
     if url.startswith("postgresql+asyncpg://"):
         url = url.replace("postgresql+asyncpg://", "postgresql://", 1)
+    return url
+
+
+def run_migrations_offline() -> None:
+    """Run migrations in 'offline' mode."""
+    url = _get_db_url()
 
     context.configure(
         url=url,
@@ -39,7 +44,7 @@ def do_run_migrations(connection):
 
 async def run_async_migrations():
     connectable = async_engine_from_config(
-        {"sqlalchemy.url": get_settings().database_url},
+        {"sqlalchemy.url": _get_db_url()},
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
