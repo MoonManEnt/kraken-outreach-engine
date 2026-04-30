@@ -11,16 +11,9 @@ TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
 JSONB.__class_getitem__ = classmethod(lambda cls, item: sa.JSON())  # type: ignore[attr-defined]
 
 
-def _patch_jsonb_for_sqlite(target, connection, **kw):
-    """Swap JSONB columns to JSON before DDL runs on SQLite."""
-
-
 @pytest_asyncio.fixture
 async def db_session():
     engine = create_async_engine(TEST_DB_URL, echo=False)
-
-    def _render_as_json(conn, cursor, statement, parameters, context, executemany):
-        pass
 
     # Override JSONB → JSON at the column level before create_all
     original_type_map = {}

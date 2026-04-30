@@ -50,7 +50,8 @@ async def test_deduplication(db_session):
     )
     await agent.run(max_results=3)
     result2 = await agent.run(max_results=3)
-    assert result2.output_summary["deduped_count"] >= 0
+    assert result2.output_summary["deduped_count"] == 3
+    assert result2.output_summary["inserted"] == 0
 
     from sqlalchemy import select, func
     count = (await db_session.execute(select(func.count(Prospect.id)))).scalar()

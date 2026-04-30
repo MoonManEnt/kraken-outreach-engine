@@ -61,20 +61,21 @@ class ProspectingAgent(BaseAgent):
         return result
 
     async def _upsert_prospects(self, raw: list[dict]) -> tuple[int, int]:
-        inserted = 0
-        deduped = 0
-        for p in raw:
-            existing = (
-                await self._session.execute(
-                    select(Prospect).where(
-                        Prospect.company_domain == p["company_domain"],
-                        Prospect.contact_name == p["contact_name"],
-                    )
-                )
-            ).scalar_one_or_none()
-            if existing:
-                deduped += 1
-                continue
+        if not raw:
+            return 0, 0
+        # Fetch all existing (company_domain, contact_name) pairs for this batch
+        # in one query rather than one SELECT per prospect (eliminates N+1 pattern).
+        incoming_pairs = [(p["company_domain"], p["contact_name"]) for p in raw]
+        incoming_domains = [pair[0] for pair in incoming_pairs]
+        rows = (await self._session.execute(
+            select(Prospect.company_domain, Prospect.contact_name).where(
+                Prospect.company_domain.in_(incoming_domains)
+            )
+        )).all()
+        existing = {(r[0], r[1]) for r in rows}
+        to_insert = [p for p in raw if (p["company_domain"], p["contact_name"]) not in existing]
+        deduped = len(raw) - len(to_insert)
+        for p in to_insert:
             # Map only columns present on the Prospect model.
             # MockApolloAdapter returns: company_name, company_domain, industry,
             # revenue_band, geography, contact_name, contact_role, contact_email,
@@ -95,9 +96,9 @@ class ProspectingAgent(BaseAgent):
                 pipeline_stage="Discovered",
             )
             self._session.add(prospect)
-            inserted += 1
-        await self._session.commit()
-        return inserted, deduped
+        if to_insert:
+            await self._session.commit()
+        return len(to_insert), deduped
 
     async def _write_run_log(self, result: AgentRunResult) -> None:
         run = AgentRun(
