@@ -31,12 +31,15 @@ class ApolloAdapter(ProspectingAdapter):
 
 def _map_apollo_person(p: dict) -> dict:
     org = p.get("organization") or {}
+    city = p.get("city", "")
+    state = p.get("state", "")
+    geography = f"{city}, {state}" if city or state else ""
     return {
         "company_name": org.get("name", ""),
         "company_domain": org.get("primary_domain", ""),
         "industry": org.get("industry", ""),
-        "revenue_band": org.get("estimated_num_employees", ""),
-        "geography": p.get("city", "") + ", " + p.get("state", ""),
+        "revenue_band": org.get("annual_revenue", ""),
+        "geography": geography,
         "contact_name": p.get("name", ""),
         "contact_role": p.get("title", ""),
         "contact_email": p.get("email", ""),
