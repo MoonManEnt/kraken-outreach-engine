@@ -14,10 +14,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className="dark">
       <body className={`${inter.className} bg-zinc-950 text-zinc-100 min-h-screen`}>
         <header className="border-b border-zinc-800 px-6 py-3 flex items-center gap-3">
-          <span className="font-bold text-lg tracking-tight text-white">Kraken Outreach Engine</span>
-          <span className="text-xs text-zinc-500 mt-0.5">VPG AI Consultancy</span>
+          <span className="font-bold text-lg tracking-tight text-white">
+            Kraken<span className="text-blue-400"> OE</span>
+          </span>
+          <nav className="ml-8 flex gap-6 text-sm text-zinc-400">
+            <a href="/pipeline" className="hover:text-white transition-colors">Pipeline</a>
+            <a href="/settings" className="hover:text-white transition-colors">Settings</a>
+          </nav>
         </header>
-        <main>{children}</main>
+        <main className="p-6">{children}</main>
       </body>
     </html>
   );
