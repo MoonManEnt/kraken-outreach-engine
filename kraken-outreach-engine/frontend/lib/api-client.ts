@@ -33,3 +33,9 @@ export async function triggerEnrichment(limit = 20) {
   if (!res.ok) throw new Error("Failed to trigger enrichment");
   return res.json();
 }
+
+export async function fetchICPs() {
+  const res = await fetch(`${BASE}/admin/icps`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch ICPs");
+  return res.json();
+}
