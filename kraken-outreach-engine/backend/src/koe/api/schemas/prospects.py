@@ -13,7 +13,7 @@ class ProspectOut(BaseModel):
     contact_name: str
     contact_role: Optional[str] = None
     contact_email: Optional[str] = None
-    contact_email_verified: Optional[bool] = None
+    contact_email_verified: bool = False
     linkedin_url: Optional[str] = None
     pipeline_stage: str
     enrichment_status: Optional[str] = None
