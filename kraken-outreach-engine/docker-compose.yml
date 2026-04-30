@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: koe
+      POSTGRES_USER: koe
+      POSTGRES_PASSWORD: koe
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U koe"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://koe:koe@postgres:5432/koe
+      - REDIS_URL=redis://redis:6379/0
+      - MOCK_INTEGRATIONS=true
+    env_file: .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend/src:/app/src
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: celery -A koe.orchestration.celery_app worker --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://koe:koe@postgres:5432/koe
+      - REDIS_URL=redis://redis:6379/0
+      - MOCK_INTEGRATIONS=true
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: celery -A koe.orchestration.celery_app beat --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://koe:koe@postgres:5432/koe
+      - REDIS_URL=redis://redis:6379/0
+    env_file: .env
+    depends_on:
+      - celery_worker
+
+volumes:
+  postgres_data:
