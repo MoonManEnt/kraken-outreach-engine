@@ -3,7 +3,7 @@ from datetime import datetime, UTC
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from koe.agents.base import BaseAgent, AgentRunResult
-from koe.db.models import Prospect, AgentRun
+from koe.db.models import Prospect
 from koe.integrations.base import ProspectingAdapter
 from koe.observability.logging import get_logger
 
@@ -100,19 +100,3 @@ class ProspectingAgent(BaseAgent):
             await self._session.commit()
         return len(to_insert), deduped
 
-    async def _write_run_log(self, result: AgentRunResult) -> None:
-        run = AgentRun(
-            id=str(uuid.uuid4()),
-            agent_name=result.agent_name,
-            trigger_source=result.trigger_source,
-            input_payload=result.input_payload,
-            output_summary=result.output_summary,
-            prospects_affected=result.prospects_affected,
-            status=result.status,
-            error_message=result.error_message,
-            duration_ms=result.duration_ms,
-            started_at=result.started_at,
-            completed_at=result.completed_at,
-        )
-        self._session.add(run)
-        await self._session.commit()

@@ -1,9 +1,8 @@
-import uuid
 from datetime import datetime, UTC
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from koe.agents.base import BaseAgent, AgentRunResult
-from koe.db.models import Prospect, AgentRun
+from koe.db.models import Prospect
 from koe.integrations.base import EmailVerificationAdapter
 from koe.observability.logging import get_logger
 
@@ -112,18 +111,3 @@ class EnrichmentAgent(BaseAgent):
             ]
         return flags
 
-    async def _write_run_log(self, result: AgentRunResult) -> None:
-        self._session.add(AgentRun(
-            id=str(uuid.uuid4()),
-            agent_name=result.agent_name,
-            trigger_source=result.trigger_source,
-            input_payload=result.input_payload,
-            output_summary=result.output_summary,
-            prospects_affected=result.prospects_affected,
-            status=result.status,
-            error_message=result.error_message,
-            duration_ms=result.duration_ms,
-            started_at=result.started_at,
-            completed_at=result.completed_at,
-        ))
-        await self._session.commit()
