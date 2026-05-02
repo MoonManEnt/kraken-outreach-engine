@@ -19,6 +19,7 @@ class KOESettings(BaseSettings):
     gmail_client_id: str = ""
     gmail_client_secret: str = ""
     gmail_refresh_token: str = ""
+    gmail_from_address: str = ""
 
     email_verification_provider: str = "hunter"
     hunter_api_key: str = ""
