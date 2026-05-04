@@ -11,6 +11,10 @@ class TriggerEnrichmentRequest(BaseModel):
     limit: int = 20
 
 
+class TriggerOutreachRequest(BaseModel):
+    limit: int = 20
+
+
 class AgentRunResponse(BaseModel):
     task_id: str
     status: str
