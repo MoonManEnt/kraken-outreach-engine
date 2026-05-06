@@ -148,6 +148,68 @@ def run_outreach_batch(limit: int = 20):
     _run_async(_run())
 
 
+async def _send_approved_async(outbound_message_id: str, session) -> None:
+    msg = await session.get(OutboundMessage, outbound_message_id)
+    if not msg or msg.status != "approved":
+        return  # already sent, rejected, or not found
+
+    settings = get_settings()
+    today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    sent_today = (
+        await session.execute(
+            select(func.count(OutboundMessage.id)).where(
+                OutboundMessage.status == "sent",
+                OutboundMessage.sent_at >= today_start,
+            )
+        )
+    ).scalar() or 0
+
+    if sent_today >= settings.max_first_touch_sends_per_day:
+        logger.warning(
+            "daily_volume_cap_reached: sent=%d cap=%d",
+            sent_today,
+            settings.max_first_touch_sends_per_day,
+        )
+        return  # message stays approved; next scheduled run will pick it up
+
+    prospect = await session.get(Prospect, msg.prospect_id)
+    if not prospect or not prospect.contact_email:
+        msg.status = "failed"
+        msg.failure_reason = "no_contact_email"
+        await session.commit()
+        return
+
+    gmail = _get_gmail()
+    send_result = await gmail.send_email(
+        to=prospect.contact_email,
+        subject=msg.subject or "(No Subject)",
+        body=msg.body,
+        from_email=settings.gmail_from_address or "noreply@vpgai.com",
+    )
+
+    now = datetime.now(UTC)
+    msg.status = "sent"
+    msg.sent_at = now
+    msg.thread_id = send_result["thread_id"]
+    msg.message_id = send_result["message_id"]
+
+    prev_stage = prospect.pipeline_stage
+    prospect.pipeline_stage = "Contacted"
+    session.add(PipelineTransition(
+        prospect_id=prospect.id,
+        from_stage=prev_stage,
+        to_stage="Contacted",
+        triggered_by="outreach_agent",
+        reason=f"First-touch email sent via Gmail (msg_id={send_result['message_id']})",
+    ))
+    await session.commit()
+    logger.info(
+        "email_sent: prospect=%s msg_id=%s",
+        prospect.id,
+        send_result["message_id"],
+    )
+
+
 @app.task(
     name="koe.orchestration.tasks.send_approved_message",
     max_retries=3,
@@ -156,63 +218,5 @@ def run_outreach_batch(limit: int = 20):
 def send_approved_message(outbound_message_id: str):
     async def _run():
         async with AsyncSessionLocal() as session:
-            msg = await session.get(OutboundMessage, outbound_message_id)
-            if not msg or msg.status != "approved":
-                return  # already sent, rejected, or not found
-
-            settings = get_settings()
-            today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-            sent_today = (
-                await session.execute(
-                    select(func.count(OutboundMessage.id)).where(
-                        OutboundMessage.status == "sent",
-                        OutboundMessage.sent_at >= today_start,
-                    )
-                )
-            ).scalar() or 0
-
-            if sent_today >= settings.max_first_touch_sends_per_day:
-                logger.warning(
-                    "daily_volume_cap_reached: sent=%d cap=%d",
-                    sent_today,
-                    settings.max_first_touch_sends_per_day,
-                )
-                return  # message stays approved; next scheduled run will pick it up
-
-            prospect = await session.get(Prospect, msg.prospect_id)
-            if not prospect or not prospect.contact_email:
-                msg.status = "failed"
-                msg.failure_reason = "no_contact_email"
-                await session.commit()
-                return
-
-            gmail = _get_gmail()
-            send_result = await gmail.send_email(
-                to=prospect.contact_email,
-                subject=msg.subject or "(No Subject)",
-                body=msg.body,
-                from_email=settings.gmail_from_address or "noreply@vpgai.com",
-            )
-
-            now = datetime.now(UTC)
-            msg.status = "sent"
-            msg.sent_at = now
-            msg.thread_id = send_result["thread_id"]
-            msg.message_id = send_result["message_id"]
-
-            prev_stage = prospect.pipeline_stage
-            prospect.pipeline_stage = "Contacted"
-            session.add(PipelineTransition(
-                prospect_id=prospect.id,
-                from_stage=prev_stage,
-                to_stage="Contacted",
-                triggered_by="outreach_agent",
-                reason=f"First-touch email sent via Gmail (msg_id={send_result['message_id']})",
-            ))
-            await session.commit()
-            logger.info(
-                "email_sent: prospect=%s msg_id=%s",
-                prospect.id,
-                send_result["message_id"],
-            )
+            await _send_approved_async(outbound_message_id, session)
     _run_async(_run())

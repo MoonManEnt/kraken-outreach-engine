@@ -93,8 +93,12 @@ class OutreachAgent(BaseAgent):
                 ),
             }],
         )
-        data = json.loads(resp.content[0].text)
-        return data["subject"], data["body"]
+        try:
+            data = json.loads(resp.content[0].text)
+            return data["subject"], data["body"]
+        except (json.JSONDecodeError, KeyError):
+            logger.warning("llm_json_parse_failed: raw=%s", resp.content[0].text[:300])
+            return self._mock_email(prospect)
 
     def _mock_email(self, prospect: Prospect) -> tuple[str, str]:
         first_name = prospect.contact_name.split()[0]
