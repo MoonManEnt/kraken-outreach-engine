@@ -19,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </span>
           <nav className="ml-8 flex gap-6 text-sm text-zinc-400">
             <a href="/pipeline" className="hover:text-white transition-colors">Pipeline</a>
+            <a href="/outreach" className="hover:text-white transition-colors">Outreach</a>
             <a href="/settings" className="hover:text-white transition-colors">Settings</a>
           </nav>
         </header>
