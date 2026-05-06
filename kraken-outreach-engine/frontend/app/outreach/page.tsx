@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ export default function OutreachPage() {
   const [editing, setEditing] = useState<Record<string, { subject: string; body: string }>>({});
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [generating, setGenerating] = useState(false);
+  const generateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -43,7 +44,12 @@ export default function OutreachPage() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    return () => {
+      if (generateTimerRef.current) clearTimeout(generateTimerRef.current);
+    };
+  }, []);
 
   const startEdit = (msg: OutboundMessage) =>
     setEditing((prev) => ({
@@ -92,7 +98,7 @@ export default function OutreachPage() {
     setGenerating(true);
     try {
       await triggerOutreach(20);
-      setTimeout(load, 3000);
+      generateTimerRef.current = setTimeout(load, 3000);
     } finally {
       setGenerating(false);
     }
