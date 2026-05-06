@@ -64,6 +64,7 @@ async def edit_message(
     if req.subject is not None:
         msg.subject = req.subject
     await session.commit()
+    await session.refresh(msg)
     prospect = await session.get(Prospect, msg.prospect_id)
     return _to_out(msg, prospect)
 
@@ -82,6 +83,7 @@ async def approve_message(
     msg.approved_at = datetime.now(UTC)
     msg.approved_by = "web"
     await session.commit()
+    await session.refresh(msg)
     # Lazy import avoids circular dependency at module load time.
     from koe.orchestration.tasks import send_approved_message
     send_approved_message.delay(message_id)
@@ -106,5 +108,6 @@ async def reject_message(
     if req.reason:
         msg.failure_reason = req.reason
     await session.commit()
+    await session.refresh(msg)
     prospect = await session.get(Prospect, msg.prospect_id)
     return _to_out(msg, prospect)
