@@ -1,10 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from koe.api.schemas.agents import TriggerProspectingRequest, TriggerEnrichmentRequest, AgentRunResponse
+from koe.api.schemas.agents import (
+    TriggerProspectingRequest,
+    TriggerEnrichmentRequest,
+    TriggerOutreachRequest,
+    AgentRunResponse,
+)
 from koe.db.session import get_session
 from koe.db.models import ICPDefinition
-from koe.orchestration.tasks import trigger_prospecting_for_icp, run_enrichment_batch
+from koe.orchestration.tasks import (
+    trigger_prospecting_for_icp,
+    run_enrichment_batch,
+    run_outreach_batch,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -19,6 +28,12 @@ async def trigger_prospecting(req: TriggerProspectingRequest):
 async def trigger_enrichment(req: TriggerEnrichmentRequest):
     task = run_enrichment_batch.delay(req.limit)
     return AgentRunResponse(task_id=task.id, status="queued", message="Enrichment run queued")
+
+
+@router.post("/trigger/outreach", response_model=AgentRunResponse)
+async def trigger_outreach(req: TriggerOutreachRequest):
+    task = run_outreach_batch.delay(req.limit)
+    return AgentRunResponse(task_id=task.id, status="queued", message="Outreach run queued")
 
 
 @router.get("/icps")

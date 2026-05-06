@@ -9,4 +9,8 @@ CELERYBEAT_SCHEDULE = {
         "task": "koe.orchestration.tasks.run_enrichment_batch",
         "schedule": crontab(minute=0),
     },
+    "outreach-batch-every-hour": {
+        "task": "koe.orchestration.tasks.run_outreach_batch",
+        "schedule": crontab(minute=30),
+    },
 }
